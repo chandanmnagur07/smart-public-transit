@@ -58,10 +58,14 @@ app.use((err, req, res, next) => {
     });
 }); 
 
-const PORT = process.env.PORT || 5000;
+if (require.main === module) {
+    const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-    console.log(
-        `Smart Public Transit Server running at http://localhost:${PORT}`
-    );
-});
+    app.listen(PORT, () => {
+        console.log(
+            `Smart Public Transit Server running at http://localhost:${PORT}`
+        );
+    });
+}
+
+module.exports = app;

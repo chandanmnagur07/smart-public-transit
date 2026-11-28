@@ -12,7 +12,12 @@
 (() => {
   "use strict";
 
-  const API_BASE_URL = "http://localhost:5000/api";
+  const API_BASE_URL =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.protocol === "file:"
+      ? "http://localhost:5000/api"
+      : "/api";
   const REQUEST_TIMEOUT = 5000;
 
   const SOS_KEY = "metropulse_sos_v1";
@@ -110,9 +115,16 @@
     );
 
     try {
+      const user = window.metroPulseFirebaseAuth?.currentUser;
+      if (!user) throw new Error("Please sign in to continue.");
+
+      const token = await user.getIdToken();
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: "GET",
-        headers: { Accept: "application/json" },
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`
+        },
         signal: controller.signal
       });
 

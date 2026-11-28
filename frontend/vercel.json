@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://smart-public-transit-api.onrender.com/api/:path*"
+    }
+  ]
+}

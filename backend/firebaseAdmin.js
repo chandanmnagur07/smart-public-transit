@@ -1,4 +1,5 @@
 const path = require("path");
+const fs = require("fs");
 
 const {
     initializeApp,
@@ -10,12 +11,19 @@ const {
     getAuth
 } = require("firebase-admin/auth");
 
-const serviceAccountPath = path.join(
-    __dirname,
-    "firebase-service-account.json"
-);
+const serviceAccountPath = path.join(__dirname, "firebase-service-account.json");
 
-const serviceAccount = require(serviceAccountPath);
+const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
+    ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
+    : fs.existsSync(serviceAccountPath)
+        ? require(serviceAccountPath)
+        : null;
+
+if (!serviceAccount) {
+    throw new Error(
+        "Set FIREBASE_SERVICE_ACCOUNT or provide backend/firebase-service-account.json."
+    );
+}
 
 const app = getApps().length
     ? getApps()[0]

@@ -40,3 +40,23 @@ npx --yes serve -l 8080
 ```
 
 Then open `http://localhost:8080` in your browser (or open `index.html` directly).
+
+## Deploy frontend and backend
+
+The project is configured for **Vercel (frontend)** and **Render (backend)**.
+
+1. In Render, create a Blueprint from this repository using `render.yaml`.
+   Set `FIREBASE_SERVICE_ACCOUNT` to the complete Firebase Admin service-account
+   JSON in the service's environment settings. Do not commit this credential.
+2. The backend service is named `smart-public-transit-api`; its URL should be
+   `https://smart-public-transit-api.onrender.com`. If Render assigns a
+   different hostname, update the destination in `frontend/vercel.json`.
+3. In Vercel, import the repository and set the project root directory to
+   `frontend`. Vercel uses `frontend/vercel.json` to proxy `/api/*` requests
+   to the Render service.
+4. Add the Vercel deployment domain to Firebase Authentication's authorized
+   domains, then deploy the Vercel project.
+
+The browser sends Firebase ID tokens to the backend for protected API requests.
+The profile API uses Firebase Authentication as its persistent store, so it
+does not depend on writable local files in the hosted backend.
