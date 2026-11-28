@@ -1,0 +1,344 @@
+
+/* ==========================================
+   MetroPulse — Leaflet Geographic Map Theme
+   OpenStreetMap + Leaflet
+   ========================================== */
+
+/* Map container */
+
+.svg-map-wrap {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  min-height: 350px;
+  border: 1px solid var(--border, #263d50);
+  border-radius: 16px;
+  background: #e2e8f0;
+  box-shadow: 0 12px 30px rgba(2, 8, 23, 0.14);
+}
+
+/* Leaflet map */
+
+.svg-map-wrap #transit-map,
+#transit-map.leaflet-container {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 560px;
+  min-height: 350px;
+  background: #dbeafe;
+  font-family: inherit;
+  z-index: 1;
+}
+
+/* Map tiles */
+
+#transit-map .leaflet-tile {
+  filter: saturate(0.92) contrast(1.03);
+}
+
+#transit-map .leaflet-tile-pane {
+  z-index: 200;
+}
+
+#transit-map .leaflet-overlay-pane {
+  z-index: 400;
+}
+
+#transit-map .leaflet-marker-pane {
+  z-index: 600;
+}
+
+#transit-map .leaflet-tooltip-pane {
+  z-index: 650;
+}
+
+#transit-map .leaflet-popup-pane {
+  z-index: 700;
+}
+
+/* Zoom controls */
+
+#transit-map .leaflet-control-zoom {
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.18);
+}
+
+#transit-map .leaflet-control-zoom a {
+  width: 32px;
+  height: 32px;
+  line-height: 30px;
+  color: #0f172a;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  font-weight: 700;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+#transit-map .leaflet-control-zoom a:hover {
+  color: #0369a1;
+  background: #e0f2fe;
+}
+
+#transit-map .leaflet-control-zoom a:last-child {
+  border-bottom: none;
+}
+
+/* Map attribution */
+
+#transit-map .leaflet-control-attribution {
+  padding: 3px 7px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #334155;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 6px 0 0 0;
+}
+
+#transit-map .leaflet-control-attribution a {
+  color: #0369a1;
+  text-decoration: none;
+}
+
+#transit-map .leaflet-control-attribution a:hover {
+  text-decoration: underline;
+}
+
+/* Scale control */
+
+#transit-map .leaflet-control-scale-line {
+  padding: 2px 5px;
+  border: 2px solid #334155;
+  border-top: none;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Station labels */
+
+#transit-map .metropulse-station-label {
+  padding: 4px 7px;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+#transit-map .metropulse-station-label::before {
+  border-top-color: rgba(15, 23, 42, 0.94);
+}
+
+/* Vehicle markers */
+
+#transit-map .metropulse-vehicle-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+}
+
+#transit-map .leaflet-marker-icon {
+  outline: none;
+}
+
+/* Tooltips */
+
+#transit-map .leaflet-tooltip {
+  padding: 5px 8px;
+  color: #ffffff;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+#transit-map .leaflet-tooltip-top::before {
+  border-top-color: #0f172a;
+}
+
+/* Station and vehicle popups */
+
+#transit-map .leaflet-popup-content-wrapper {
+  overflow: hidden;
+  color: #0f172a;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(15, 23, 42, 0.2);
+}
+
+#transit-map .leaflet-popup-content {
+  min-width: 150px;
+  margin: 12px 15px;
+  color: #0f172a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#transit-map .leaflet-popup-content strong {
+  color: #0f172a;
+}
+
+#transit-map .leaflet-popup-tip {
+  background: #ffffff;
+}
+
+#transit-map .leaflet-popup-close-button {
+  color: #475569;
+}
+
+#transit-map .leaflet-popup-close-button:hover {
+  color: #0284c7;
+}
+
+/* Map card */
+
+.map-card {
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.map-card .card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.map-card .legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--text-muted, #475569);
+}
+
+.map-card .legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Map controls */
+
+.map-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-btn {
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.filter-btn:focus-visible,
+#transit-map a:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}
+
+/* Map focus */
+
+#transit-map:focus {
+  outline: none;
+}
+
+/* Dark theme compatibility */
+
+[data-theme="dark"] .svg-map-wrap {
+  border-color: #334155;
+  background: #0f172a;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .map-card .legend {
+  color: var(--text-muted, #cbd5e1);
+}
+
+[data-theme="dark"] .map-card .card-header {
+  border-color: var(--border, #334155);
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+  .svg-map-wrap #transit-map,
+  #transit-map.leaflet-container {
+    height: 480px;
+  }
+}
+
+@media (max-width: 640px) {
+  .svg-map-wrap {
+    min-height: 300px;
+    border-radius: 12px;
+  }
+
+  .svg-map-wrap #transit-map,
+  #transit-map.leaflet-container {
+    height: 420px;
+    min-height: 300px;
+  }
+
+  #transit-map .metropulse-station-label {
+    padding: 3px 5px;
+    font-size: 9px;
+  }
+
+  .map-card .card-header {
+    align-items: flex-start;
+  }
+
+  .map-controls {
+    width: 100%;
+  }
+
+  .map-card .legend {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 400px) {
+  .svg-map-wrap #transit-map,
+  #transit-map.leaflet-container {
+    height: 350px;
+    min-height: 300px;
+  }
+
+  .map-card .legend-item {
+    font-size: 10px;
+  }
+}
+
+/* Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  #transit-map *,
+  #transit-map *::before,
+  #transit-map *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

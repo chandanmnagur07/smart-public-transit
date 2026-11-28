@@ -1,0 +1,112 @@
+
+/* =========================================
+   MetroPulse — Map Theme and Alignment
+   ========================================= */
+
+/* Main map section */
+#live-map-section {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Respect tab visibility.
+   The map section must not override inactive tabs. */
+.tab-panel#live-map-section {
+    display: none;
+}
+
+.tab-panel#live-map-section.active {
+    display: block;
+}
+
+/* Map card */
+#live-map-section .map-card {
+    display: block;
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0 auto;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+/* Map wrapper */
+#live-map-section .svg-map-wrap {
+    display: block;
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 560px;
+    min-height: 350px;
+    margin: 0 auto;
+    padding: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    border-radius: 16px;
+    background: #dbeafe;
+}
+
+/* Leaflet map */
+#live-map-section #transit-map,
+#live-map-section #transit-map.leaflet-container {
+    display: block;
+    position: relative;
+    width: 100% !important;
+    max-width: 100%;
+    height: 560px !important;
+    min-height: 350px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background: #dbeafe;
+    z-index: 1;
+}
+
+/* Prevent Leaflet tiles from being stretched */
+#live-map-section .leaflet-tile {
+    max-width: none !important;
+}
+
+/* Keep map controls inside the map */
+#live-map-section .leaflet-control-container {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+#live-map-section .leaflet-control {
+    pointer-events: auto;
+}
+
+/* Map toolbar */
+#live-map-section .map-toolbar,
+#live-map-section .map-controls,
+#live-map-section .map-legend {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Responsive map height */
+@media (max-width: 768px) {
+    #live-map-section .svg-map-wrap,
+    #live-map-section #transit-map,
+    #live-map-section #transit-map.leaflet-container {
+        height: 450px !important;
+        min-height: 350px;
+    }
+}
+
+@media (max-width: 480px) {
+    #live-map-section .svg-map-wrap,
+    #live-map-section #transit-map,
+    #live-map-section #transit-map.leaflet-container {
+        height: 380px !important;
+        min-height: 320px;
+    }
+}

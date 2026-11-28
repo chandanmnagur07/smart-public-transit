@@ -1,0 +1,198 @@
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/map-theme.css">
+
+<section id="ticket-section" class="content-section tab-panel">
+  <div class="section-heading panel-header">
+    <div>
+      <span class="eyebrow">DIGITAL TRAVEL EXPERIENCE</span>
+      <h2>Digital Ticket & QR</h2>
+      <p class="muted">Create and manage your digital transit tickets.</p>
+    </div>
+    <span class="section-tag badge badge-info">SMART TICKETING</span>
+  </div>
+
+  <div class="ticket-layout ticketing-grid">
+
+    <div class="card ticket-form-card">
+      <h3>Generate Your Ticket</h3>
+
+      <form id="ticket-form">
+        <div class="form-group">
+          <label for="ticket-product">Ticket Type</label>
+          <select id="ticket-product" required>
+            <option value="single">Single Journey Ticket</option>
+            <option value="day_pass">Day Pass</option>
+            <option value="week_pass">Weekly Pass</option>
+            <option value="student_month">Student Monthly Pass</option>
+          </select>
+        </div>
+
+        <div id="single-trip-fields">
+          <div class="form-group">
+            <label for="ticket-from">From</label>
+            <select id="ticket-from">
+              <option value="">Select starting station</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="ticket-to">To</label>
+            <select id="ticket-to">
+              <option value="">Select destination</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ticket-tier">Passenger Category</label>
+          <select id="ticket-tier">
+            <option value="regular">Regular</option>
+            <option value="student">Student</option>
+            <option value="senior">Senior Citizen</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="passenger-name">Passenger Name</label>
+          <input
+            id="passenger-name"
+            type="text"
+            placeholder="Enter passenger name"
+            maxlength="60"
+            required
+          >
+        </div>
+
+        <div class="price-preview fare-preview-box">
+          <span>Estimated Ticket Price</span>
+          <strong id="ticket-price-preview">₹0.00</strong>
+        </div>
+
+        <button class="primary-button btn btn-primary" type="submit">
+          Generate Ticket & QR
+        </button>
+      </form>
+    </div>
+
+    <div class="card qr-card">
+      <div class="qr-heading card-header">
+        <h3>Your Digital Ticket</h3>
+        <span id="qr-status-badge" class="status-badge badge badge-info">
+          No Ticket
+        </span>
+      </div>
+
+      <div
+        class="qr-display qr-stage"
+        style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;"
+      >
+        <img
+          id="qr-image"
+          alt="Generated MetroPulse ticket QR code"
+          hidden
+          style="
+            width:260px;
+            height:260px;
+            max-width:100%;
+            object-fit:contain;
+            background:#ffffff;
+            padding:10px;
+            border-radius:10px;
+          "
+        >
+
+        <canvas
+          id="qr-canvas"
+          width="260"
+          height="260"
+          aria-hidden="true"
+          style="display:none;"
+        ></canvas>
+
+        <p
+          id="qr-placeholder"
+          class="muted"
+          style="text-align:center;"
+        >
+          Your QR image will appear here after generating a ticket.
+        </p>
+      </div>
+
+      <div id="qr-ticket-meta" class="qr-ticket-meta qr-meta">
+        Your ticket details will appear here.
+      </div>
+
+      <div class="qr-actions">
+        <button
+          id="download-qr-btn"
+          class="secondary-button btn btn-secondary"
+          type="button"
+          disabled
+        >
+          Download QR Image
+        </button>
+
+        <button
+          id="validate-gate-btn"
+          class="primary-button btn btn-primary"
+          type="button"
+          disabled
+        >
+          Validate Ticket
+        </button>
+      </div>
+
+      <p class="small-note">
+        Sample ticket for the MetroPulse academic project.
+        It cannot be used for entry at actual BMTC or Namma Metro gates.
+      </p>
+    </div>
+  </div>
+
+  <div class="card wallet-card mt-lg">
+    <div>
+      <span class="eyebrow">WALLET</span>
+      <h3>Transit Wallet</h3>
+      <p class="muted">
+        View your wallet balance and eco-reward points.
+        Wallet transactions are for project testing only.
+      </p>
+    </div>
+
+    <div class="wallet-summary wallet-actions">
+      <div class="wallet-box">
+        <small>Wallet Balance</small>
+        <strong id="strip-wallet-balance">₹0.00</strong>
+      </div>
+
+      <div class="wallet-box">
+        <small>Eco-Rewards</small>
+        <strong id="strip-eco-points">0 pts</strong>
+      </div>
+
+      <button
+        id="topup-btn"
+        class="primary-button btn btn-primary"
+        type="button"
+      >
+        + Add Funds
+      </button>
+    </div>
+  </div>
+
+  <div class="card ticket-history-card mt-lg">
+    <h3>Ticket History</h3>
+
+    <div id="ticket-list" class="ticket-list">
+      <p class="muted">Your ticket history will appear here.</p>
+    </div>
+
+    <button
+      id="clear-used-btn"
+      class="secondary-button btn btn-secondary"
+      type="button"
+    >
+      Clear Used Tickets
+    </button>
+  </div>
+</section>

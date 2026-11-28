@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MetroPulse — Smart Public Transit System</title>
+  <meta name="description" content="MetroPulse is a smart public transit demonstration platform for city buses and metro services in Bengaluru.">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/map-theme.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand">
+        <span class="brand-mark brand-icon">M</span>
+        <span class="brand-text"><strong class="brand-title">MetroPulse</strong><small class="brand-subtitle">SMART PUBLIC TRANSIT</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link nav-tab active" data-target="live-map-section" type="button">Live Map</button>
+        <button class="nav-link nav-tab" data-target="planner-section" type="button">Route Planner</button>
+        <button class="nav-link nav-tab" data-target="ticket-section" type="button">Ticket & QR</button>
+        <button class="nav-link nav-tab" data-target="analytics-section" type="button">Crowd & Analytics</button>
+        <button class="nav-link nav-tab" data-target="services-section" type="button">Stations & Safety</button>
+      </nav>
+      <div class="topbar-actions topbar-meta">
+        <span class="network-indicator live-pill"><span class="status-dot pulse-dot"></span><span id="strip-network-status">Network Online</span></span>
+        <div id="auth-header" class="auth-header">
+          <button id="login-open-btn" class="secondary-button btn btn-secondary" type="button">Login</button>
+          <button id="register-open-btn" class="primary-button btn btn-primary" type="button">Register</button>
+          <button id="profile-open-btn" class="secondary-button btn btn-secondary" type="button" hidden>My Profile</button>
+          <button id="logout-btn" class="secondary-button btn btn-secondary" type="button" hidden>Logout</button>
+          <span id="auth-user-name" aria-live="polite"></span>
+        </div>
+        <button id="theme-toggle" class="icon-button icon-btn" type="button" aria-label="Toggle theme"><span id="theme-icon">🌙</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <section class="hero-section hero-banner">
+      <div class="hero-content">
+        <span class="eyebrow hero-eyebrow">BENGALURU SMART MOBILITY</span>
+        <h1 class="hero-title">Move smarter.<br><span>Travel better.</span></h1>
+        <p class="hero-subtitle">One connected platform for planning and exploring Bengaluru city bus and metro journeys.</p>
+        <div class="hero-actions">
+          <button class="primary-button btn hero-btn-primary" type="button" data-target="planner-section">Plan Your Journey</button>
+          <button class="secondary-button btn hero-btn-glass" type="button" data-target="live-map-section">Explore Live Map</button>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-visual-card"><span class="visual-icon">🚇</span><div><strong>City Bus + Metro</strong><small>Connected transit experience</small></div></div>
+        <div class="hero-visual-card"><span class="visual-icon">📍</span><div><strong>Interactive Map</strong><small>Explore transit locations</small></div></div>
+        <div class="hero-visual-card"><span class="visual-icon">🎫</span><div><strong>Digital Ticketing</strong><small>Demo QR ticket system</small></div></div>
+      </div>
+    </section>
+
+    <section class="dashboard-section">
+      <div class="section-heading panel-header">
+        <div><span class="eyebrow">NETWORK OVERVIEW</span><h2>Transit at a glance</h2></div>
+        <span id="current-date-time" class="muted muted-text">Loading time...</span>
+      </div>
+      <div class="dashboard-grid status-strip">
+        <article class="stat-card status-chip chip-cyan"><span class="stat-icon">🚦</span><span class="stat-label chip-label">Network Status</span><strong id="network-status" class="stat-value chip-value">Checking...</strong><small id="network-status-detail">Transit network overview</small></article>
+        <article class="stat-card status-chip chip-emerald"><span class="stat-icon">🚌</span><span class="stat-label chip-label">Active Fleet</span><strong id="active-fleet" class="stat-value chip-value">0 Vehicles</strong><small id="strip-active-fleet">Bus and metro demo vehicles</small></article>
+        <article class="stat-card status-chip chip-indigo"><span class="stat-icon">⏱️</span><span class="stat-label chip-label">On-Time Rate</span><strong id="on-time-rate" class="stat-value chip-value">0%</strong><small id="strip-ontime-rate">Simulated performance indicator</small></article>
+        <article class="stat-card status-chip chip-amber"><span class="stat-icon">💳</span><span class="stat-label chip-label">Wallet Balance</span><strong id="wallet-balance-display" class="stat-value chip-value">₹0.00</strong><small>Demo wallet balance</small></article>
+        <article class="stat-card status-chip chip-teal"><span class="stat-icon">🌱</span><span class="stat-label chip-label">Eco-Rewards</span><strong id="eco-points-display" class="stat-value chip-value">0 pts</strong><small>Demo reward points</small></article>
+      </div>
+    </section>
+
+    <section id="live-map-section" class="content-section tab-panel active">
+      <div class="section-heading panel-header"><div><span class="eyebrow">EXPLORE THE NETWORK</span><h2>Live Transit Map</h2><p class="muted">Explore the Bengaluru transit demonstration map.</p></div><span class="section-tag badge badge-info">BUS + METRO</span></div>
+      <div class="card map-card">
+        <div class="map-toolbar card-header"><div><h3>Transit Network</h3><small>Interactive map powered by OpenStreetMap</small></div><div class="toolbar-actions"><button id="refresh-map-btn" class="secondary-button btn btn-secondary" type="button">↻ Refresh Map</button></div></div>
+        <div class="toolbar-actions map-controls">
+          <div class="filter-group"><button class="filter-btn active" data-mode="all" type="button">All</button><button class="filter-btn" data-mode="bus" type="button">City Bus</button><button class="filter-btn" data-mode="metro" type="button">Metro</button></div>
+          <div class="sim-controls"><button id="sim-play-pause" class="btn btn-secondary btn-sm" type="button">Pause</button><button id="sim-speed-btn" class="btn btn-secondary btn-sm" type="button">Speed</button><button id="sim-delay-btn" class="btn btn-warning btn-sm" type="button">Simulate Delay</button><button id="sim-rush-btn" class="btn btn-secondary btn-sm" type="button">Rush Hour</button></div>
+          <span id="sim-status-dot" class="pulse-dot"></span>
+        </div>
+        <div class="svg-map-wrap"><div id="transit-map" class="leaflet-map" aria-label="Bengaluru transit map"></div></div>
+        <div class="map-legend legend"><span class="legend-item"><i class="legend-dot bus-dot"></i> City Bus</span><span class="legend-item"><i class="legend-dot metro-dot"></i> Metro</span><span class="legend-item"><i class="legend-dot station-dot"></i> Station</span></div>
+      </div>
+      <div class="tracker-grid mt-lg">
+        <div class="card"><div class="card-header"><h3>Station Inspector</h3><select id="station-select" class="input-select-sm"><option value="">Select a station</option></select></div><h4 id="inspector-title">Select a station</h4><div id="inspector-body" class="inspector-body"><p class="muted">Station details will appear here.</p></div></div>
+        <div class="card"><div class="card-header"><h3>Active Fleet</h3><span id="fleet-count-badge" class="badge badge-info">0 vehicles</span></div><div id="fleet-list" class="fleet-list"><p class="muted">Vehicle information will appear here.</p></div></div>
+      </div>
+    </section>
+
+    <section id="planner-section" class="content-section tab-panel">
+      <div class="section-heading panel-header"><div><span class="eyebrow">SMART JOURNEY PLANNING</span><h2>Plan Your Journey</h2><p class="muted">Compare suggested bus and metro journey options.</p></div><span id="planner-badge" class="section-tag badge badge-info">ROUTE PLANNER</span></div>
+      <div class="card planner-card">
+        <form id="route-planner-form" class="planner-form-card">
+          <div class="form-grid form-row-2">
+            <div class="form-group"><label for="origin-select">Starting Point</label><select id="origin-select" required><option value="">Select starting station</option></select></div>
+            <div class="form-group"><label for="destination-select">Destination</label><select id="destination-select" required><option value="">Select destination station</option></select></div>
+          </div>
+          <div class="swap-container swap-row"><button id="swap-stations-btn" class="icon-button btn btn-secondary" type="button" aria-label="Swap stations">⇄ Swap stations</button></div>
+          <div class="form-grid form-row-2">
+            <div class="form-group"><label for="departure-time">Departure</label><select id="departure-time"><option value="now">Leave now</option><option value="15">In 15 minutes</option><option value="30">In 30 minutes</option><option value="60">In 1 hour</option></select></div>
+            <div class="form-group"><label for="route-priority">Journey Preference</label><select id="route-priority"><option value="balanced">Best Overall</option><option value="fastest">Fastest Route</option><option value="lowest_fare">Lowest Cost</option><option value="fewest_transfers">Fewest Transfers</option><option value="least_crowded">Least Crowded</option><option value="accessible">Accessibility</option></select></div>
+            <div class="form-group"><label for="passenger-type">Passenger Category</label><select id="passenger-type"><option value="regular">Regular</option><option value="student">Student</option><option value="senior">Senior Citizen</option></select></div>
+          </div>
+          <button class="primary-button btn btn-primary calculate-button" type="submit">Calculate Best Route</button>
+          <div class="saved-routes-box"><strong>Popular Demo Routes</strong><div id="saved-routes-list" class="saved-routes-list"><p class="muted">Saved route suggestions will appear here.</p></div></div>
+        </form>
+        <div id="route-comparison" class="route-comparison"></div><div id="route-results" class="route-results"></div>
+      </div>
+    </section>
+
+    <section id="ticket-section" class="content-section tab-panel">
+      <div class="section-heading panel-header"><div><span class="eyebrow">DIGITAL TRAVEL EXPERIENCE</span><h2>Digital Ticket & QR</h2><p class="muted">Create and manage demonstration transit tickets.</p></div><span class="section-tag badge badge-info">SMART TICKETING</span></div>
+      <div class="ticket-layout ticketing-grid">
+        <div class="card ticket-form-card"><h3>Generate Your Ticket</h3>
+          <form id="ticket-form">
+            <div class="form-group"><label for="ticket-product">Ticket Type</label><select id="ticket-product" required><option value="single">Single Journey Ticket</option><option value="day_pass">Day Pass</option><option value="week_pass">Weekly Pass</option><option value="student_month">Student Monthly Pass</option></select></div>
+            <div id="single-trip-fields">
+              <div class="form-group"><label for="ticket-from">From</label><select id="ticket-from"><option value="">Select starting station</option></select></div>
+              <div class="form-group"><label for="ticket-to">To</label><select id="ticket-to"><option value="">Select destination</option></select></div>
+            </div>
+            <div class="form-group"><label for="ticket-tier">Passenger Category</label><select id="ticket-tier"><option value="regular">Regular</option><option value="student">Student</option><option value="senior">Senior Citizen</option></select></div>
+            <div class="form-group"><label for="passenger-name">Passenger Name</label><input id="passenger-name" type="text" placeholder="Enter passenger name" maxlength="60" required></div>
+            <div class="price-preview fare-preview-box"><span>Estimated Ticket Price</span><strong id="ticket-price-preview">₹0.00</strong></div>
+            <button class="primary-button btn btn-primary" type="submit">Generate Demo QR</button>
+          </form>
+        </div>
+        <div class="card qr-card"><div class="qr-heading card-header"><h3>Your Digital Ticket</h3><span id="qr-status-badge" class="status-badge badge badge-info">No Ticket</span></div><div class="qr-display qr-stage"><canvas id="qr-canvas" width="260" height="260" aria-label="Generated ticket QR code" style="display:block;width:260px;height:260px;max-width:100%;"></canvas></div><p id="qr-ticket-meta" class="qr-ticket-meta qr-meta">Your generated ticket details will appear here.</p><div class="qr-actions"><button id="download-qr-btn" class="secondary-button btn btn-secondary" type="button">Download QR</button><button id="validate-gate-btn" class="primary-button btn btn-primary" type="button">Validate Demo Ticket</button></div><p class="small-note">Demonstration only. This QR ticket is not valid for entry at actual BMTC or Namma Metro gates.</p></div>
+      </div>
+      <div class="card wallet-card mt-lg"><div><span class="eyebrow">DEMO WALLET</span><h3>Transit Wallet</h3><p class="muted">Manage your simulated wallet balance and rewards.</p></div><div class="wallet-summary wallet-actions"><div class="wallet-box"><small>Wallet Balance</small><strong id="strip-wallet-balance">₹0.00</strong></div><div class="wallet-box"><small>Eco-Rewards</small><strong id="strip-eco-points">0 pts</strong></div><button id="topup-btn" class="primary-button btn btn-primary" type="button">+ Add Demo Money</button></div></div>
+      <div class="card ticket-history-card mt-lg"><h3>Ticket History</h3><div id="ticket-list" class="ticket-list"><p class="muted">Your ticket history will appear here.</p></div><button id="clear-used-btn" class="secondary-button btn btn-secondary" type="button">Clear Used Tickets</button></div>
+    </section>
+
+    <section id="analytics-section" class="content-section tab-panel">
+      <div class="section-heading panel-header"><div><span class="eyebrow">TRANSIT INTELLIGENCE</span><h2>Crowd & Analytics</h2><p class="muted">Explore simulated passenger demand and transit performance.</p></div><span class="section-tag badge badge-info">ANALYTICS</span></div>
+      <div class="toolbar-actions"><button class="dataset-btn active" data-dataset="today" type="button">Today</button><button class="dataset-btn" data-dataset="weekday" type="button">Weekday</button><button class="dataset-btn" data-dataset="weekend" type="button">Weekend</button><button id="export-csv-btn" class="btn btn-secondary btn-sm" type="button">Export CSV</button></div>
+      <div class="kpi-grid mt-lg">
+        <article class="card kpi-card"><span class="kpi-label">Total Ridership</span><strong id="kpi-ridership" class="kpi-value">--</strong><small class="kpi-delta">Simulated passenger demand</small></article>
+        <article class="card kpi-card"><span class="kpi-label">CO₂ Saved</span><strong id="kpi-co2" class="kpi-value">--</strong><small class="kpi-delta">Estimated environmental benefit</small></article>
+        <article class="card kpi-card"><span class="kpi-label">Average Crowd</span><strong id="kpi-crowd" class="kpi-value">--</strong><small id="kpi-crowd-note" class="kpi-delta">Crowd estimate</small></article>
+        <article class="card kpi-card"><span class="kpi-label">On-Time Performance</span><strong id="kpi-ontime" class="kpi-value">--</strong><small class="kpi-delta">Simulated service performance</small></article>
+      </div>
+      <div class="analytics-grid">
+        <div class="card"><div class="card-header"><h3>Passenger Ridership Trends</h3></div><div class="chart-wrap"><canvas id="ridership-chart" width="850" height="320"></canvas></div><div id="chart-hover-info" class="muted"></div></div>
+        <div class="card"><div class="card-header"><h3>Network Alerts</h3><span id="alert-count-badge" class="badge badge-warning">0</span></div><div id="alerts-feed" class="alerts-feed"><p class="muted">No alerts to display.</p></div></div>
+        <div class="card"><div class="card-header"><h3>Line Performance</h3></div><div class="table-responsive"><table class="data-table"><thead><tr><th>Line</th><th>Mode</th><th>Crowd</th><th>Status</th></tr></thead><tbody id="line-analytics-tbody"></tbody></table></div></div>
+        <div class="card"><div class="card-header"><h3>Transport Mode Share</h3></div><div class="mode-share-grid"><canvas id="mode-share-chart" width="300" height="240"></canvas><div id="mode-share-legend" class="mode-share-legend"></div></div></div>
+      </div>
+      <div class="analytics-grid mt-lg">
+        <div class="card"><h3>Passenger Crowd Overview</h3><div id="crowd-overview"><p class="muted">Crowd information will appear here.</p></div></div>
+        <div class="card"><h3>Transit Performance</h3><div id="performance-overview"><p class="muted">Performance information will appear here.</p></div></div>
+        <div class="card"><h3>Ridership Insights</h3><div id="ridership-overview"><p class="muted">Ridership information will appear here.</p></div></div>
+        <div class="card"><h3>Eco-Friendly Travel</h3><div id="eco-overview"><p class="muted">Eco-friendly travel information will appear here.</p></div></div>
+      </div>
+    </section>
+
+    <section id="services-section" class="content-section tab-panel">
+      <div class="section-heading panel-header"><div><span class="eyebrow">PASSENGER SUPPORT</span><h2>Stations & Safety</h2><p class="muted">Explore station information and demonstration passenger services.</p></div><span class="section-tag badge badge-info">PASSENGER SERVICES</span></div>
+      <div class="card">
+        <div class="card-header"><h3>Station Directory</h3><div class="services-toolbar"><input id="station-search" type="search" placeholder="Search stations..." aria-label="Search stations"><label class="checkbox-row compact"><input id="filter-accessible-only" type="checkbox">Accessible stations only</label></div></div>
+        <div id="station-directory-grid" class="station-directory-grid"><p class="muted">Station directory will appear here.</p></div>
+      </div>
+      <div class="services-grid services-bottom-grid mt-lg">
+        <div class="card"><span class="service-icon">📍</span><h3>Station Information</h3><div id="station-information"><p class="muted">Station information will appear here.</p></div></div>
+        <div class="card"><span class="service-icon">♿</span><h3>Accessibility</h3><div id="accessibility-information"><p class="muted">Accessibility information will appear here.</p></div></div>
+        <div class="card"><span class="service-icon">🛡️</span><h3>Passenger Safety</h3><div id="safety-information"><p class="muted">Safety information will appear here.</p></div></div>
+        <div class="card"><span class="service-icon">📢</span><h3>Report an Issue</h3><form id="report-form"><div class="form-group"><label for="report-type">Issue Type</label><select id="report-type"><option value="delay">Transit Delay</option><option value="crowding">Crowding</option><option value="cleanliness">Cleanliness</option><option value="accessibility">Accessibility</option><option value="other">Other</option></select></div><div class="form-group"><label for="report-description">Description</label><textarea id="report-description" rows="3" placeholder="Describe the issue"></textarea></div><button class="primary-button btn btn-primary" type="submit">Submit Demo Report</button></form></div>
+      </div>
+      <div class="services-bottom-grid mt-lg">
+        <div class="card"><h3>Safety Assistance</h3><form id="sos-form"><div class="form-group"><label for="sos-station">Station</label><select id="sos-station"><option value="">Select station</option></select></div><div class="form-group"><label for="sos-type">Assistance Type</label><select id="sos-type"><option value="general">General Assistance</option><option value="medical">Medical Assistance</option><option value="accessibility">Accessibility Assistance</option><option value="security">Security Concern</option></select></div><div class="form-group"><label for="sos-note">Additional Details</label><textarea id="sos-note" rows="3" placeholder="Enter demonstration details"></textarea></div><button class="secondary-button btn btn-secondary" type="submit">Submit Demo Assistance Request</button></form><div id="sos-log" class="sos-log"></div><button id="sos-btn" class="secondary-button btn btn-secondary" type="button">Safety Assistance Information</button></div>
+        <div class="card"><h3>Passenger Feedback</h3><form id="feedback-form"><div class="form-group"><label for="fb-line">Transit Line</label><select id="fb-line"><option value="">Select a line</option></select></div><div class="form-group"><label for="fb-rating">Rating</label><select id="fb-rating"><option value="5">5 - Excellent</option><option value="4">4 - Good</option><option value="3">3 - Average</option><option value="2">2 - Poor</option><option value="1">1 - Very Poor</option></select></div><div class="form-group"><label for="fb-comment">Comments</label><textarea id="fb-comment" rows="3" placeholder="Share your feedback"></textarea></div><button class="primary-button btn btn-primary" type="submit">Submit Demo Feedback</button></form><div id="feedback-list"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer footer">
+    <div class="footer-brand"><strong>MetroPulse</strong><span>Smart Public Transit System</span></div>
+    <p>A Bengaluru city bus and metro demonstration project.</p>
+    <small>Map data © OpenStreetMap contributors. Transit vehicles, arrivals, fares, crowd levels and performance figures are simulated demo data. Demo tickets and wallet transactions are not connected to real transit operators or payment services.</small>
+    <p class="copyright">© 2026 MetroPulse. Academic demonstration project.</p>
+  </footer>
+
+  <section id="auth-modal" class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
+    <div class="auth-modal-backdrop" data-auth-close></div>
+    <div class="auth-modal-card">
+      <button id="auth-close-btn" class="auth-close-btn" type="button" aria-label="Close">×</button>
+      <div id="auth-forms">
+        <div id="login-panel">
+          <span class="eyebrow">WELCOME BACK</span>
+          <h2 id="auth-modal-title">Login to MetroPulse</h2>
+          <form id="login-form">
+            <div class="form-group"><label for="login-email">Email</label><input id="login-email" type="email" autocomplete="email" maxlength="254" required></div>
+            <div class="form-group"><label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" required></div>
+            <button class="primary-button btn btn-primary" type="submit">Login</button>
+          </form>
+          <p>New to MetroPulse? <button id="show-register-btn" class="auth-text-btn" type="button">Create an account</button></p>
+        </div>
+        <div id="register-panel" hidden>
+          <span class="eyebrow">CREATE YOUR ACCOUNT</span>
+          <h2>Register</h2>
+          <form id="register-form">
+            <div class="form-group"><label for="register-name">Full Name</label><input id="register-name" type="text" minlength="2" maxlength="60" autocomplete="name" required></div>
+            <div class="form-group"><label for="register-email">Email</label><input id="register-email" type="email" maxlength="254" autocomplete="email" required></div>
+            <div class="form-group"><label for="register-phone">Phone (optional)</label><input id="register-phone" type="tel" maxlength="20" autocomplete="tel"></div>
+            <div class="form-group"><label for="register-password">Password (minimum 8 characters)</label><input id="register-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></div>
+            <button class="primary-button btn btn-primary" type="submit">Create Account</button>
+          </form>
+          <p>Already registered? <button id="show-login-btn" class="auth-text-btn" type="button">Login</button></p>
+        </div>
+      </div>
+      <div id="profile-panel" hidden>
+        <span class="eyebrow">YOUR ACCOUNT</span>
+        <h2 id="profile-heading">My Profile</h2>
+        <form id="profile-form">
+          <div class="form-group"><label for="profile-name">Full Name</label><input id="profile-name" type="text" minlength="2" maxlength="60" required></div>
+          <div class="form-group"><label for="profile-email">Email</label><input id="profile-email" type="email" maxlength="254" required></div>
+          <div class="form-group"><label for="profile-phone">Phone</label><input id="profile-phone" type="tel" maxlength="20"></div>
+          <button class="primary-button btn btn-primary" type="submit">Save Profile</button>
+        </form>
+      </div>
+      <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.4/qrcode.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/planner.js"></script>
+<script src="js/tracker.js"></script>
+<script src="js/ticketing.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/services.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
