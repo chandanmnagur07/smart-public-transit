@@ -1,23 +1,32 @@
+
 {
-  "name": "backend",
+  "name": "metropulse-backend",
   "version": "1.0.0",
-  "description": "Smart Public Transit System Backend",
+  "description": "MetroPulse Smart Public Transit System API",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon --watch server.js --watch routes --watch middleware --ext js server.js"
+    "dev": "nodemon --watch server.js --watch routes --watch middleware --watch firebaseAdmin.js --ext js server.js"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "metropulse",
+    "public-transit",
+    "city-bus",
+    "metro",
+    "express",
+    "firebase"
+  ],
+  "author": "Chandan M Nagur",
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "bcryptjs": "^3.0.2",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "firebase-admin": "^13.10.0",
-    "serverless-http": "^3.2.0"
+    "firebase-admin": "^13.10.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

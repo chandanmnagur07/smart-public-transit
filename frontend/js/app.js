@@ -1,21 +1,11 @@
 
-/**
- * MetroPulse — Application Bootstrap
- * Navigation, Theme, Notifications, Map and Firebase Authentication.
- * Scope: City Bus and Metro.
- * Tracking and operational data may use simulated demo values.
- */
-
 window.MetroPulseApp = (() => {
-  const THEME_KEY = "metropulse_theme";
+  "use strict";
 
-  // Use the Netlify function through the same-origin API route in production.
-  const API_BASE =
-    window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1" ||
-    window.location.protocol === "file:"
-      ? "http://localhost:5000/api"
-      : "/api";
+  const THEME_KEY = "metropulse_theme";
+  const API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname) || location.protocol === "file:"
+    ? "http://localhost:5000/api"
+    : "https://smart-public-transit-api.onrender.com/api";
 
   let initialized = false;
   let clockInterval = null;
@@ -29,13 +19,8 @@ window.MetroPulseApp = (() => {
     connected: false
   };
 
-  function getElement(...ids) {
-    for (const id of ids) {
-      const element = document.getElementById(id);
-      if (element) return element;
-    }
-    return null;
-  }
+  const getElement = (...ids) =>
+    ids.map(id => document.getElementById(id)).find(Boolean) || null;
 
   function showToast(message) {
     let container = getElement("toast-container");
@@ -53,44 +38,44 @@ window.MetroPulseApp = (() => {
     toast.textContent = String(message);
     container.appendChild(toast);
 
-    window.setTimeout(() => {
+    setTimeout(() => {
       toast.classList.add("toast-hide");
       toast.style.opacity = "0";
-      window.setTimeout(() => toast.remove(), 300);
+      setTimeout(() => toast.remove(), 300);
     }, 3200);
   }
 
-  function initializeModule(moduleName, moduleObject) {
-    if (!moduleObject || typeof moduleObject.init !== "function") {
-      console.error(`${moduleName} module is missing or has no init function.`);
+  function initializeModule(name, module) {
+    if (!module || typeof module.init !== "function") {
+      console.error(`${name} module is missing or has no init function.`);
       return false;
     }
 
     try {
-      moduleObject.init();
-      console.log(`${moduleName} initialized successfully.`);
+      module.init();
       return true;
     } catch (error) {
-      console.error(`${moduleName} initialization failed:`, error);
+      console.error(`${name} initialization failed:`, error);
       return false;
     }
   }
 
   function refreshMap() {
-    const mapContainer = getElement("transit-map");
+    const container = getElement("transit-map");
+    if (!container || !window.L || !container._leaflet_id) return;
 
-    if (!mapContainer || !window.L || !mapContainer._leaflet_id) return;
+    clearTimeout(mapRefreshTimer);
 
-    if (mapRefreshTimer) clearTimeout(mapRefreshTimer);
-
-    mapRefreshTimer = window.setTimeout(() => {
+    mapRefreshTimer = setTimeout(() => {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           try {
-            const mapInstance = window.MetroPulseTracker?.getMap?.();
-            mapInstance?.invalidateSize({ pan: false, animate: false });
+            window.MetroPulseTracker?.getMap?.()?.invalidateSize({
+              pan: false,
+              animate: false
+            });
           } catch (error) {
-            console.warn("Map refresh could not be completed:", error);
+            console.warn("Map refresh failed:", error);
           }
         });
       });
@@ -100,20 +85,15 @@ window.MetroPulseApp = (() => {
   function switchTab(tabId) {
     if (!tabId) return false;
 
-    const targetPanel = document.getElementById(tabId);
+    const target = document.getElementById(tabId);
 
-    if (!targetPanel) {
-      console.warn("MetroPulse section not found:", tabId);
+    if (!target) {
+      console.warn("Section not found:", tabId);
       return false;
     }
 
     document.querySelectorAll(".nav-tab, .nav-link[data-target]").forEach(button => {
-      const buttonTarget =
-        button.getAttribute("data-target") ||
-        button.getAttribute("data-tab");
-
-      const active = buttonTarget === tabId;
-
+      const active = (button.dataset.target || button.dataset.tab) === tabId;
       button.classList.toggle("active", active);
 
       if (button.hasAttribute("aria-selected")) {
@@ -121,8 +101,9 @@ window.MetroPulseApp = (() => {
       }
 
       if (button.hasAttribute("aria-current")) {
-        if (active) button.setAttribute("aria-current", "page");
-        else button.removeAttribute("aria-current");
+        active
+          ? button.setAttribute("aria-current", "page")
+          : button.removeAttribute("aria-current");
       }
     });
 
@@ -132,11 +113,11 @@ window.MetroPulseApp = (() => {
       panel.hidden = !active;
     });
 
-    if (tabId === "tracker-view" || tabId === "live-map-section") {
+    if (["tracker-view", "live-map-section"].includes(tabId)) {
       refreshMap();
     }
 
-    if (tabId === "analytics-view" || tabId === "analytics-section") {
+    if (["analytics-view", "analytics-section"].includes(tabId)) {
       try {
         window.MetroPulseAnalytics?.refresh?.();
       } catch (error) {
@@ -145,93 +126,67 @@ window.MetroPulseApp = (() => {
     }
 
     if (
-      targetPanel.tagName === "SECTION" ||
-      targetPanel.classList.contains("content-section")
+      target.tagName === "SECTION" ||
+      target.classList.contains("content-section")
     ) {
-      targetPanel.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     return true;
   }
 
   function prefillTicketFromRoute(fromId, toId, tier) {
-    let prefilled = false;
+    let success = false;
 
     try {
-      const ticketModule = window.MetroPulseTicketing;
+      const ticketing = window.MetroPulseTicketing;
 
-      if (ticketModule && typeof ticketModule.prefillTicket === "function") {
-        ticketModule.prefillTicket(fromId, toId, tier);
-        prefilled = true;
-      } else {
-        console.warn("Ticketing prefill function is unavailable.");
+      if (typeof ticketing?.prefillTicket === "function") {
+        ticketing.prefillTicket(fromId, toId, tier);
+        success = true;
       }
     } catch (error) {
-      console.error("Could not load route into ticket checkout:", error);
+      console.error("Ticket prefill failed:", error);
     }
 
-    if (switchTab("ticket-section")) {
-      getElement("ticket-section")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
-    }
+    switchTab("ticket-section");
 
-    showToast(
-      prefilled
-        ? "Route loaded into Ticket checkout."
-        : "Ticket section opened. Please check the ticket details."
+    showToast(success
+      ? "Route loaded into ticket checkout."
+      : "Ticket section opened. Check the ticket details."
     );
   }
 
-  // BACKEND CONNECTION
-
   async function connectBackend() {
-    const statusElement = getElement(
-      "strip-network-status",
-      "network-status"
-    );
+    const status = getElement("strip-network-status", "network-status");
 
     try {
-      if (
-        !window.MetroPulseAPI ||
-        typeof window.MetroPulseAPI.checkBackendConnection !== "function"
-      ) {
-        throw new Error("MetroPulseAPI is missing. Check services.js.");
+      const api = window.MetroPulseAPI;
+
+      if (typeof api?.checkBackendConnection !== "function") {
+        throw new Error("MetroPulseAPI is unavailable. Check services.js.");
       }
 
-      const connected =
-        await window.MetroPulseAPI.checkBackendConnection();
-
-      if (!connected) {
+      if (!await api.checkBackendConnection()) {
         throw new Error("Backend is not responding.");
       }
 
       const [buses, metros] = await Promise.all([
-        window.MetroPulseAPI.getBuses(),
-        window.MetroPulseAPI.getMetros()
+        api.getBuses(),
+        api.getMetros()
       ]);
 
-      window.MetroPulseBackendData.buses =
-        Array.isArray(buses) ? buses : [];
+      window.MetroPulseBackendData = {
+        buses: Array.isArray(buses) ? buses : [],
+        metros: Array.isArray(metros) ? metros : [],
+        connected: true
+      };
 
-      window.MetroPulseBackendData.metros =
-        Array.isArray(metros) ? metros : [];
-
-      window.MetroPulseBackendData.connected = true;
-
-      if (statusElement) {
-        statusElement.textContent = "Backend Connected";
-        statusElement.classList.remove("text-danger");
-        statusElement.classList.add("text-success");
+      if (status) {
+        status.textContent = "Backend Connected";
+        status.classList.remove("text-danger");
+        status.classList.add("text-success");
       }
-
-      console.log("MetroPulse backend connected successfully.");
-      console.log("City Bus records:", window.MetroPulseBackendData.buses);
-      console.log("Metro records:", window.MetroPulseBackendData.metros);
 
       showToast(
         `Backend connected: ${window.MetroPulseBackendData.buses.length} buses and ${window.MetroPulseBackendData.metros.length} metro records loaded.`
@@ -239,51 +194,46 @@ window.MetroPulseApp = (() => {
 
       return true;
     } catch (error) {
-      window.MetroPulseBackendData.connected = false;
-      window.MetroPulseBackendData.buses = [];
-      window.MetroPulseBackendData.metros = [];
+      window.MetroPulseBackendData = {
+        buses: [],
+        metros: [],
+        connected: false
+      };
 
-      console.error("Backend connection error:", error);
+      console.error("Backend connection failed:", error);
 
-      if (statusElement) {
-        statusElement.textContent = "Demo Mode";
-        statusElement.classList.remove("text-success");
-        statusElement.classList.add("text-danger");
+      if (status) {
+        status.textContent = "Offline Mode";
+        status.classList.remove("text-success");
+        status.classList.add("text-danger");
       }
 
-      showToast(
-        "Backend unavailable. Dashboard is using local demo data."
-      );
-
+      showToast("Backend unavailable. Local transit data remains available.");
       return false;
     }
   }
-
-  // FIREBASE AUTHENTICATION AND PROFILE MANAGEMENT
 
   function getFirebaseAuth() {
     return window.metroPulseFirebaseAuth || null;
   }
 
   function getAuthErrorMessage(error) {
-    const code = error?.code || "";
-
     const messages = {
-      "auth/invalid-email": "Please enter a valid email address.",
+      "auth/invalid-email": "Enter a valid email address.",
       "auth/invalid-credential": "Incorrect email or password.",
       "auth/user-not-found": "No account was found with this email.",
-      "auth/wrong-password": "Incorrect password. Please try again.",
+      "auth/wrong-password": "Incorrect password.",
       "auth/email-already-in-use": "This email is already registered. Please login.",
-      "auth/weak-password": "Password is too weak. Use at least 8 characters.",
+      "auth/weak-password": "Use a password with at least 8 characters.",
       "auth/operation-not-allowed": "Email and password login is not enabled in Firebase.",
       "auth/network-request-failed": "Network error. Check your internet connection.",
       "auth/too-many-requests": "Too many attempts. Please try again later.",
       "auth/user-disabled": "This account has been disabled.",
-      "auth/invalid-api-key": "Firebase configuration is invalid. Check firebase-config.js.",
-      "auth/app-not-authorized": "This website is not authorized in your Firebase project."
+      "auth/invalid-api-key": "Check your Firebase configuration.",
+      "auth/app-not-authorized": "This website is not authorized in Firebase."
     };
 
-    return messages[code] ||
+    return messages[error?.code] ||
       error?.message?.replace(/^Firebase:\s*/i, "") ||
       "Authentication failed. Please try again.";
   }
@@ -308,27 +258,24 @@ window.MetroPulseApp = (() => {
   }
 
   function setFormLoading(form, loading) {
-    if (!form) return;
+    const button = form?.querySelector('button[type="submit"]');
+    if (!button) return;
 
-    const button = form.querySelector('button[type="submit"]');
+    if (loading) {
+      button.dataset.originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = "Please wait...";
+    } else {
+      button.disabled = false;
 
-    if (button) {
-      if (loading) {
-        button.dataset.originalText = button.textContent;
-        button.disabled = true;
-        button.textContent = "Please wait...";
-      } else {
-        button.disabled = false;
-
-        if (button.dataset.originalText) {
-          button.textContent = button.dataset.originalText;
-          delete button.dataset.originalText;
-        }
+      if (button.dataset.originalText) {
+        button.textContent = button.dataset.originalText;
+        delete button.dataset.originalText;
       }
     }
   }
 
-  function showAuthPanel(panelName) {
+  function showAuthPanel(name) {
     const panels = {
       login: "login-panel",
       register: "register-panel",
@@ -337,24 +284,21 @@ window.MetroPulseApp = (() => {
 
     Object.values(panels).forEach(id => {
       const panel = getElement(id);
-      if (panel) panel.hidden = id !== panels[panelName];
+      if (panel) panel.hidden = id !== panels[name];
     });
 
     const title = getElement("auth-modal-title");
 
     if (title) {
-      title.textContent =
-        panelName === "register"
-          ? "Create Account"
-          : panelName === "profile"
-            ? "My Profile"
-            : "Login";
+      title.textContent = name === "register"
+        ? "Create Account"
+        : name === "profile" ? "My Profile" : "Login";
     }
 
     clearAuthMessage();
   }
 
-  function openAuthModal(panelName = "login") {
+  function openAuthModal(name = "login") {
     const modal = getElement("auth-modal");
 
     if (!modal) {
@@ -365,8 +309,7 @@ window.MetroPulseApp = (() => {
     modal.hidden = false;
     modal.classList.add("active");
     modal.setAttribute("aria-hidden", "false");
-
-    showAuthPanel(panelName);
+    showAuthPanel(name);
   }
 
   function closeAuthModal() {
@@ -376,39 +319,90 @@ window.MetroPulseApp = (() => {
     modal.classList.remove("active");
     modal.hidden = true;
     modal.setAttribute("aria-hidden", "true");
-
     clearAuthMessage();
   }
 
   function updateAuthHeader(user) {
     currentUser = user || null;
 
-    const loginButton = getElement("login-open-btn");
-    const registerButton = getElement("register-open-btn");
-    const profileButton = getElement("profile-open-btn");
-    const logoutButton = getElement("logout-btn");
-    const userName = getElement("auth-user-name");
-
     const loggedIn = Boolean(currentUser);
+    const login = getElement("login-open-btn");
+    const register = getElement("register-open-btn");
+    const profile = getElement("profile-open-btn");
+    const logout = getElement("logout-btn");
+    const name = getElement("auth-user-name");
 
-    if (loginButton) loginButton.hidden = loggedIn;
-    if (registerButton) registerButton.hidden = loggedIn;
-    if (profileButton) profileButton.hidden = !loggedIn;
-    if (logoutButton) logoutButton.hidden = !loggedIn;
+    if (login) login.hidden = loggedIn;
+    if (register) register.hidden = loggedIn;
+    if (profile) profile.hidden = !loggedIn;
+    if (logout) logout.hidden = !loggedIn;
 
-    if (userName) {
-      const displayName =
-        currentUser?.name ||
-        currentUser?.displayName ||
-        currentUser?.email ||
-        "Passenger";
-
-      userName.textContent = loggedIn ? `Hi, ${displayName}` : "";
-      userName.hidden = !loggedIn;
+    if (name) {
+      name.textContent = loggedIn
+        ? `Hi, ${currentUser.name || currentUser.displayName || currentUser.email || "Passenger"}`
+        : "";
+      name.hidden = !loggedIn;
     }
   }
 
-  // LOGIN
+  async function profileRequest(path, options = {}) {
+    const user = getFirebaseAuth()?.currentUser;
+
+    if (!user) {
+      throw new Error("Please sign in again.");
+    }
+
+    const token = await user.getIdToken();
+
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok || data.success === false) {
+      throw new Error(data.message || `Request failed (${response.status}).`);
+    }
+
+    return data;
+  }
+
+  async function syncUserProfile(user) {
+    if (!user) return null;
+
+    try {
+      const result = await profileRequest("/auth/me");
+
+      if (getFirebaseAuth()?.currentUser?.uid !== user.uid) {
+        return null;
+      }
+
+      const profile = result.user || {};
+
+      updateAuthHeader({
+        name: profile.name || user.displayName || "",
+        email: profile.email || user.email || "",
+        displayName: profile.name || user.displayName || ""
+      });
+
+      return profile;
+    } catch (error) {
+      console.error("Profile synchronization failed:", error);
+      showToast("Your account is signed in, but profile synchronization failed.");
+      return null;
+    }
+  }
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -417,10 +411,7 @@ window.MetroPulseApp = (() => {
     const form = event.currentTarget;
 
     if (!auth) {
-      showAuthMessage(
-        "Firebase is not initialized. Check the Firebase scripts in index.html.",
-        true
-      );
+      showAuthMessage("Firebase is not initialized. Check index.html and firebase-config.js.", true);
       return;
     }
 
@@ -435,20 +426,19 @@ window.MetroPulseApp = (() => {
     setFormLoading(form, true);
 
     try {
-      await auth.signInWithEmailAndPassword(email, password);
+      const credential = await auth.signInWithEmailAndPassword(email, password);
+
+      await syncUserProfile(credential.user);
 
       showToast("Login successful. Welcome to MetroPulse!");
       closeAuthModal();
-
     } catch (error) {
-      console.error("MetroPulse login failed:", error);
+      console.error("Login failed:", error);
       showAuthMessage(getAuthErrorMessage(error), true);
     } finally {
       setFormLoading(form, false);
     }
   }
-
-  // REGISTRATION
 
   async function handleRegister(event) {
     event.preventDefault();
@@ -457,10 +447,7 @@ window.MetroPulseApp = (() => {
     const form = event.currentTarget;
 
     if (!auth) {
-      showAuthMessage(
-        "Firebase is not initialized. Check the Firebase scripts in index.html.",
-        true
-      );
+      showAuthMessage("Firebase is not initialized. Check index.html and firebase-config.js.", true);
       return;
     }
 
@@ -475,7 +462,7 @@ window.MetroPulseApp = (() => {
     }
 
     if (!email) {
-      showAuthMessage("Please enter your email address.", true);
+      showAuthMessage("Enter your email address.", true);
       return;
     }
 
@@ -484,46 +471,46 @@ window.MetroPulseApp = (() => {
       return;
     }
 
+    if (phone && !/^\+?[0-9]{7,15}$/.test(phone)) {
+      showAuthMessage("Enter a valid phone number.", true);
+      return;
+    }
+
     setFormLoading(form, true);
 
     try {
-      const credential = await auth.createUserWithEmailAndPassword(
-        email,
-        password
-      );
+      const credential = await auth.createUserWithEmailAndPassword(email, password);
 
       await credential.user.updateProfile({
         displayName: name
       });
 
-      if (phone) {
-        try {
-          await profileRequest("/auth/me");
+      let profileSaved = false;
 
-          await profileRequest("/auth/me", {
-            method: "PATCH",
-            body: JSON.stringify({ name, phone })
-          });
-        } catch (profileError) {
-          console.warn(
-            "Optional backend profile save could not be completed:",
-            profileError
-          );
-        }
+      try {
+        await profileRequest("/auth/me", {
+          method: "PATCH",
+          body: JSON.stringify({ name, phone })
+        });
+
+        profileSaved = true;
+      } catch (error) {
+        console.error("Registration profile synchronization failed:", error);
       }
 
-      showToast("Account created successfully. Welcome to MetroPulse!");
       closeAuthModal();
 
+      showToast(profileSaved
+        ? "Account created and profile saved successfully."
+        : "Account created. Profile synchronization needs attention."
+      );
     } catch (error) {
-      console.error("MetroPulse registration failed:", error);
+      console.error("Registration failed:", error);
       showAuthMessage(getAuthErrorMessage(error), true);
     } finally {
       setFormLoading(form, false);
     }
   }
-
-  // LOGOUT
 
   async function handleLogout() {
     const auth = getFirebaseAuth();
@@ -535,105 +522,57 @@ window.MetroPulseApp = (() => {
 
     try {
       await auth.signOut();
-
+      updateAuthHeader(null);
       closeAuthModal();
       showToast("You have been logged out successfully.");
-
     } catch (error) {
-      console.error("MetroPulse logout failed:", error);
+      console.error("Logout failed:", error);
       showToast(getAuthErrorMessage(error));
     }
   }
-
-  // FIREBASE AUTHENTICATION STATE
 
   function initFirebaseAuthState() {
     const auth = getFirebaseAuth();
 
     if (!auth) {
-      console.error(
-        "Firebase Auth is unavailable. Check Firebase SDK and firebase-config.js loading order."
-      );
-
+      console.error("Firebase Auth is unavailable. Check script loading order.");
       updateAuthHeader(null);
       return;
     }
 
     if (authListenerInitialized) return;
-
     authListenerInitialized = true;
 
-    auth.onAuthStateChanged(user => {
+    auth.onAuthStateChanged(async user => {
       updateAuthHeader(user);
 
       if (user) {
-        console.log("Firebase user authenticated:", user.email);
-
         closeAuthModal();
 
-        window.dispatchEvent(
-          new CustomEvent("metropulse-authenticated", {
-            detail: {
-              uid: user.uid,
-              email: user.email,
-              name: user.displayName || "Passenger"
-            }
-          })
-        );
+        window.dispatchEvent(new CustomEvent("metropulse-authenticated", {
+          detail: {
+            uid: user.uid,
+            email: user.email,
+            name: user.displayName || "Passenger"
+          }
+        }));
+
+        await syncUserProfile(user);
       } else {
-        console.log("No Firebase user is currently signed in.");
         currentUser = null;
+        updateAuthHeader(null);
+
+        window.dispatchEvent(new CustomEvent("metropulse-logged-out"));
       }
     }, error => {
-      console.error("Firebase authentication state error:", error);
+      console.error("Authentication state error:", error);
       updateAuthHeader(null);
       showToast(getAuthErrorMessage(error));
     });
   }
 
-  // BACKEND PROFILE REQUEST WITH FIREBASE ID TOKEN
-
-  async function profileRequest(path, options = {}) {
-    const auth = getFirebaseAuth();
-    const firebaseUser = auth?.currentUser;
-
-    if (!firebaseUser) {
-      throw new Error("Please sign in again.");
-    }
-
-    const token = await firebaseUser.getIdToken();
-
-    const response = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-        "Authorization": `Bearer ${token}`
-      }
-    });
-
-    let data;
-
-    try {
-      data = await response.json();
-    } catch (error) {
-      throw new Error("The server returned an invalid response.");
-    }
-
-    if (!response.ok || data.success === false) {
-      throw new Error(
-        data.message || `Request failed (${response.status}).`
-      );
-    }
-
-    return data;
-  }
-
-  // OPEN PROFILE
-
   async function openProfile() {
-    const auth = getFirebaseAuth();
-    const firebaseUser = auth?.currentUser;
+    const firebaseUser = getFirebaseAuth()?.currentUser;
 
     if (!firebaseUser) {
       showToast("Please sign in first.");
@@ -644,50 +583,45 @@ window.MetroPulseApp = (() => {
 
     try {
       const result = await profileRequest("/auth/me");
+
+      if (getFirebaseAuth()?.currentUser?.uid !== firebaseUser.uid) {
+        return;
+      }
+
       const user = result.user || {};
 
       updateAuthHeader({
-        name:
-          user.name ||
-          firebaseUser.displayName ||
-          firebaseUser.email ||
-          "Passenger",
+        name: user.name || firebaseUser.displayName || firebaseUser.email,
         email: firebaseUser.email
       });
 
-      if (getElement("profile-name")) {
-        getElement("profile-name").value =
-          user.name || firebaseUser.displayName || "";
+      const name = getElement("profile-name");
+      const email = getElement("profile-email");
+      const phone = getElement("profile-phone");
+
+      if (name) {
+        name.value = user.name || firebaseUser.displayName || "";
       }
 
-      if (getElement("profile-email")) {
-        getElement("profile-email").value =
-          user.email || firebaseUser.email || "";
-
-        getElement("profile-email").readOnly = true;
+      if (email) {
+        email.value = user.email || firebaseUser.email || "";
+        email.readOnly = true;
       }
 
-      if (getElement("profile-phone")) {
-        getElement("profile-phone").value = user.phone || "";
+      if (phone) {
+        phone.value = user.phone || "";
       }
-
     } catch (error) {
-      showAuthMessage(
-        error.message || "Could not load your profile.",
-        true
-      );
+      showAuthMessage(error.message || "Could not load your profile.", true);
     }
   }
-
-  // UPDATE PROFILE
 
   async function handleProfileUpdate(event) {
     event.preventDefault();
 
-    const auth = getFirebaseAuth();
-    const firebaseUser = auth?.currentUser;
+    const user = getFirebaseAuth()?.currentUser;
 
-    if (!firebaseUser) {
+    if (!user) {
       showAuthMessage("Please sign in again.", true);
       return;
     }
@@ -696,16 +630,18 @@ window.MetroPulseApp = (() => {
     const phone = getElement("profile-phone")?.value.trim() || "";
 
     if (!name || name.length < 2 || name.length > 60) {
-      showAuthMessage(
-        "Name must contain 2 to 60 characters.",
-        true
-      );
+      showAuthMessage("Name must contain 2 to 60 characters.", true);
       return;
     }
 
-    const submitButton = event.submitter;
+    if (phone && !/^\+?[0-9]{7,15}$/.test(phone)) {
+      showAuthMessage("Enter a valid phone number.", true);
+      return;
+    }
 
-    if (submitButton) submitButton.disabled = true;
+    const button = event.submitter;
+
+    if (button) button.disabled = true;
 
     try {
       const result = await profileRequest("/auth/me", {
@@ -713,131 +649,85 @@ window.MetroPulseApp = (() => {
         body: JSON.stringify({ name, phone })
       });
 
-      await firebaseUser.updateProfile({
-        displayName: name
-      });
+      if (getFirebaseAuth()?.currentUser?.uid !== user.uid) {
+        return;
+      }
+
+      await user.updateProfile({ displayName: name });
 
       updateAuthHeader({
         name,
-        email: firebaseUser.email
+        displayName: name,
+        email: user.email
       });
 
-      showAuthMessage(
-        result.message || "Profile updated successfully."
-      );
-
+      showAuthMessage(result.message || "Profile updated successfully.");
       showToast("Profile updated successfully.");
-
     } catch (error) {
-      showAuthMessage(
-        error.message || "Profile update failed.",
-        true
-      );
+      showAuthMessage(error.message || "Profile update failed.", true);
     } finally {
-      if (submitButton) submitButton.disabled = false;
+      if (button) button.disabled = false;
     }
   }
 
-  // CONNECT AUTHENTICATION BUTTONS AND FORMS
-
   function initFirebaseProfile() {
-    const loginButton = getElement("login-open-btn");
-    const registerButton = getElement("register-open-btn");
-    const profileButton = getElement("profile-open-btn");
-    const logoutButton = getElement("logout-btn");
-    const closeButton = getElement("auth-close-btn");
+    getElement("login-open-btn")?.addEventListener("click", () => openAuthModal("login"));
+    getElement("register-open-btn")?.addEventListener("click", () => openAuthModal("register"));
+    getElement("profile-open-btn")?.addEventListener("click", openProfile);
+    getElement("logout-btn")?.addEventListener("click", handleLogout);
+    getElement("auth-close-btn")?.addEventListener("click", closeAuthModal);
+    getElement("login-form")?.addEventListener("submit", handleLogin);
+    getElement("register-form")?.addEventListener("submit", handleRegister);
+    getElement("profile-form")?.addEventListener("submit", handleProfileUpdate);
 
-    loginButton?.addEventListener("click", () => {
-      openAuthModal("login");
-    });
-
-    registerButton?.addEventListener("click", () => {
-      openAuthModal("register");
-    });
-
-    profileButton?.addEventListener("click", openProfile);
-    logoutButton?.addEventListener("click", handleLogout);
-    closeButton?.addEventListener("click", closeAuthModal);
-
-    getElement("login-form")?.addEventListener(
-      "submit",
-      handleLogin
-    );
-
-    getElement("register-form")?.addEventListener(
-      "submit",
-      handleRegister
-    );
-
-    getElement("show-register-btn")?.addEventListener("click", () => {
-      openAuthModal("register");
-    });
-
-    getElement("show-login-btn")?.addEventListener("click", () => {
-      openAuthModal("login");
-    });
-
-    getElement("profile-form")?.addEventListener(
-      "submit",
-      handleProfileUpdate
-    );
+    getElement("show-register-btn")?.addEventListener("click", () => openAuthModal("register"));
+    getElement("show-login-btn")?.addEventListener("click", () => openAuthModal("login"));
 
     document.querySelectorAll("[data-auth-close]").forEach(element => {
       element.addEventListener("click", event => {
-        if (event.target === element) {
-          closeAuthModal();
-        }
+        if (event.target === element) closeAuthModal();
       });
     });
 
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        closeAuthModal();
-      }
+      if (event.key === "Escape") closeAuthModal();
     });
 
     initFirebaseAuthState();
   }
 
-  // THEME MANAGEMENT
-
   function initTheme() {
     const toggle = getElement("theme-toggle");
     const icon = getElement("theme-icon");
 
-    let savedTheme = "light";
+    let theme = "light";
 
     try {
-      const storedTheme = localStorage.getItem(THEME_KEY);
+      const saved = localStorage.getItem(THEME_KEY);
 
-      if (storedTheme === "dark" || storedTheme === "light") {
-        savedTheme = storedTheme;
+      if (saved === "dark" || saved === "light") {
+        theme = saved;
       }
-    } catch (error) {
+    } catch {
       console.warn("Theme storage is unavailable.");
     }
 
-    function applyTheme(theme) {
-      const selectedTheme = theme === "dark" ? "dark" : "light";
+    function applyTheme(value) {
+      const selected = value === "dark" ? "dark" : "light";
 
-      document.documentElement.setAttribute(
-        "data-theme",
-        selectedTheme
-      );
+      document.documentElement.setAttribute("data-theme", selected);
 
       if (toggle) {
-        const label =
-          selectedTheme === "dark"
-            ? "Switch to light theme"
-            : "Switch to dark theme";
+        const label = selected === "dark"
+          ? "Switch to light theme"
+          : "Switch to dark theme";
 
         toggle.setAttribute("aria-label", label);
         toggle.setAttribute("title", label);
       }
 
       if (icon) {
-        icon.textContent =
-          selectedTheme === "dark" ? "☀️" : "🌙";
+        icon.textContent = selected === "dark" ? "☀️" : "🌙";
       }
 
       try {
@@ -849,106 +739,80 @@ window.MetroPulseApp = (() => {
       refreshMap();
     }
 
-    applyTheme(savedTheme);
+    applyTheme(theme);
 
     if (toggle && !toggle.dataset.themeInitialized) {
       toggle.dataset.themeInitialized = "true";
 
       toggle.addEventListener("click", () => {
-        const currentTheme =
-          document.documentElement.getAttribute("data-theme") === "dark"
-            ? "dark"
-            : "light";
-
-        const nextTheme =
-          currentTheme === "dark" ? "light" : "dark";
+        const next = document.documentElement.getAttribute("data-theme") === "dark"
+          ? "light"
+          : "dark";
 
         try {
-          localStorage.setItem(THEME_KEY, nextTheme);
-        } catch (error) {
+          localStorage.setItem(THEME_KEY, next);
+        } catch {
           console.warn("Could not save theme preference.");
         }
 
-        applyTheme(nextTheme);
+        applyTheme(next);
       });
     }
   }
 
-  // LIVE DATE AND TIME
-
   function initClock() {
-    const clockElement = getElement(
-      "live-clock",
-      "current-date-time"
-    );
+    const clock = getElement("live-clock", "current-date-time");
+    if (!clock) return;
 
-    if (!clockElement) return;
-
-    function tick() {
-      clockElement.textContent = new Date().toLocaleString("en-IN", {
+    const tick = () => {
+      clock.textContent = new Date().toLocaleString("en-IN", {
         dateStyle: "medium",
         timeStyle: "medium"
       });
-    }
+    };
 
     tick();
-
-    if (clockInterval) clearInterval(clockInterval);
-
+    clearInterval(clockInterval);
     clockInterval = setInterval(tick, 1000);
   }
 
-  // NAVIGATION EVENT LISTENERS
-
   function initNavigation() {
-    document.querySelectorAll(
-      ".nav-tab, .nav-link[data-target]"
-    ).forEach(button => {
+    document.querySelectorAll(".nav-tab, .nav-link[data-target]").forEach(button => {
       if (button.dataset.navigationInitialized) return;
 
       button.dataset.navigationInitialized = "true";
 
       button.addEventListener("click", () => {
-        const target =
-          button.getAttribute("data-target") ||
-          button.getAttribute("data-tab");
-
-        switchTab(target);
+        switchTab(button.dataset.target || button.dataset.tab);
       });
     });
 
-    document.querySelectorAll(
-      "button[data-jump-tab], button[data-target]"
-    ).forEach(button => {
+    document.querySelectorAll("button[data-jump-tab], button[data-target]").forEach(button => {
       if (
         button.classList.contains("nav-tab") ||
         button.classList.contains("nav-link")
-      ) {
-        return;
-      }
+      ) return;
 
       if (button.dataset.jumpInitialized) return;
 
       button.dataset.jumpInitialized = "true";
 
       button.addEventListener("click", () => {
-        const target =
-          button.getAttribute("data-jump-tab") ||
-          button.getAttribute("data-target");
-
-        switchTab(target);
+        switchTab(button.dataset.jumpTab || button.dataset.target);
       });
     });
   }
 
-  // INITIALIZE APPLICATION
-
   function init() {
     if (initialized) return;
-
     initialized = true;
 
-    console.log("Starting MetroPulse application...");
+    console.log("Starting MetroPulse...");
+
+    window.addEventListener("metropulse-authenticated", () => {
+      connectBackend();
+      refreshMap();
+    });
 
     try {
       initNavigation();
@@ -959,50 +823,17 @@ window.MetroPulseApp = (() => {
       console.error("Application setup failed:", error);
     }
 
-    initializeModule(
-      "MetroPulse Tracker",
-      window.MetroPulseTracker
-    );
-
-    initializeModule(
-      "MetroPulse Planner",
-      window.MetroPulsePlanner
-    );
-
-    initializeModule(
-      "MetroPulse Ticketing",
-      window.MetroPulseTicketing
-    );
-
-    initializeModule(
-      "MetroPulse Analytics",
-      window.MetroPulseAnalytics
-    );
-
-    initializeModule(
-      "MetroPulse Services",
-      window.MetroPulseServices
-    );
-
-    window.addEventListener(
-      "metropulse-authenticated",
-      () => {
-        connectBackend();
-        refreshMap();
-      }
-    );
-
-    if (getFirebaseAuth()?.currentUser) {
-      connectBackend();
-    }
+    initializeModule("MetroPulse Tracker", window.MetroPulseTracker);
+    initializeModule("MetroPulse Planner", window.MetroPulsePlanner);
+    initializeModule("MetroPulse Ticketing", window.MetroPulseTicketing);
+    initializeModule("MetroPulse Analytics", window.MetroPulseAnalytics);
+    initializeModule("MetroPulse Services", window.MetroPulseServices);
 
     console.log("MetroPulse initialization completed.");
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, {
-      once: true
-    });
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
     init();
   }
