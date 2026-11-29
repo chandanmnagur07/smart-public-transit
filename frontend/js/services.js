@@ -12,12 +12,14 @@
 (() => {
   "use strict";
 
+  // Production backend hosted on Render.
   const API_BASE_URL =
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1" ||
     window.location.protocol === "file:"
       ? "http://localhost:5000/api"
-      : "/api";
+      : "https://smart-public-transit-api.onrender.com/api";
+
   const REQUEST_TIMEOUT = 5000;
 
   const SOS_KEY = "metropulse_sos_v1";
@@ -119,6 +121,7 @@
       if (!user) throw new Error("Please sign in to continue.");
 
       const token = await user.getIdToken();
+
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: "GET",
         headers: {

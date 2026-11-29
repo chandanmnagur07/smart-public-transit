@@ -8,12 +8,14 @@
 
 window.MetroPulseApp = (() => {
   const THEME_KEY = "metropulse_theme";
+
+  // Production backend hosted on Render.
   const API_BASE =
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1" ||
     window.location.protocol === "file:"
       ? "http://localhost:5000/api"
-      : "/api";
+      : "https://smart-public-transit-api.onrender.com/api";
 
   let initialized = false;
   let clockInterval = null;
@@ -494,8 +496,6 @@ window.MetroPulseApp = (() => {
         displayName: name
       });
 
-      // Save the optional phone number to the existing backend profile.
-      // Authentication remains successful even if the backend is unavailable.
       if (phone) {
         try {
           await profileRequest("/auth/me");
@@ -747,7 +747,6 @@ window.MetroPulseApp = (() => {
     const logoutButton = getElement("logout-btn");
     const closeButton = getElement("auth-close-btn");
 
-    // Header buttons
     loginButton?.addEventListener("click", () => {
       openAuthModal("login");
     });
@@ -760,7 +759,6 @@ window.MetroPulseApp = (() => {
     logoutButton?.addEventListener("click", handleLogout);
     closeButton?.addEventListener("click", closeAuthModal);
 
-    // Login and registration forms
     getElement("login-form")?.addEventListener(
       "submit",
       handleLogin
@@ -771,7 +769,6 @@ window.MetroPulseApp = (() => {
       handleRegister
     );
 
-    // Switch between login and registration panels
     getElement("show-register-btn")?.addEventListener("click", () => {
       openAuthModal("register");
     });
@@ -780,13 +777,11 @@ window.MetroPulseApp = (() => {
       openAuthModal("login");
     });
 
-    // Profile form
     getElement("profile-form")?.addEventListener(
       "submit",
       handleProfileUpdate
     );
 
-    // Modal backdrop
     document.querySelectorAll("[data-auth-close]").forEach(element => {
       element.addEventListener("click", event => {
         if (event.target === element) {
@@ -795,14 +790,12 @@ window.MetroPulseApp = (() => {
       });
     });
 
-    // Escape key closes modal
     document.addEventListener("keydown", event => {
       if (event.key === "Escape") {
         closeAuthModal();
       }
     });
 
-    // Observe Firebase login/logout state
     initFirebaseAuthState();
   }
 
@@ -991,7 +984,6 @@ window.MetroPulseApp = (() => {
       window.MetroPulseServices
     );
 
-    // Refresh backend and map after authentication
     window.addEventListener(
       "metropulse-authenticated",
       () => {
@@ -1000,7 +992,6 @@ window.MetroPulseApp = (() => {
       }
     );
 
-    // Also handle an already-restored Firebase session
     if (getFirebaseAuth()?.currentUser) {
       connectBackend();
     }
