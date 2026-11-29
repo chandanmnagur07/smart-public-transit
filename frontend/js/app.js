@@ -9,13 +9,13 @@
 window.MetroPulseApp = (() => {
   const THEME_KEY = "metropulse_theme";
 
-  // Production backend hosted on Render.
+  // Use the Netlify function through the same-origin API route in production.
   const API_BASE =
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1" ||
     window.location.protocol === "file:"
       ? "http://localhost:5000/api"
-      : "https://smart-public-transit-api.onrender.com/api";
+      : "/api";
 
   let initialized = false;
   let clockInterval = null;
